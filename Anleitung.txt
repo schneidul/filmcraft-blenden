@@ -1,0 +1,14 @@
+FilmCraft Blenden
+
+1. "FilmCraft Blenden" auf "Programme" ziehen.
+2. Beim ersten Start meldet der Mac, dass er die App nicht kennt.
+   Dann: Systemeinstellungen > Datenschutz & Sicherheit > ganz unten "Dennoch oeffnen".
+3. Projekt oeffnen: Datei > Projekt oeffnen...
+
+Blenden:
+- Weisser Punkt links oben am Clip nach rechts ziehen: einblenden.
+- Weisser Punkt rechts oben nach links ziehen: ausblenden.
+- Ganz zurueck zum Rand ziehen: Blende weg.
+- Esc beim Ziehen bricht ab, Cmd+Z macht rueckgaengig.
+
+Das normale FilmCraft bleibt daneben installiert. Bitte nicht beide gleichzeitig benutzen.
