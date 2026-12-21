@@ -13,11 +13,13 @@ use crate::FilmcraftApp;
 use crate::state::Tool;
 
 /// The radius a press grabs a grip within, in points.
-const REACH: f32 = 8.0;
+const REACH: f32 = 7.0;
 /// The drawn radius of a grip.
 const RADIUS: f32 = 4.0;
 /// How far inside the clip's edge the grip of a clip with no fade stands, clear of the edge's trim zone.
 const INSET: f32 = 13.0;
+/// A press that travels less than this is a click on the clip under the grip.
+const CLICK: f32 = 3.0;
 /// The narrowest clip that shows grips.
 const MIN_WIDTH: f32 = 44.0;
 
@@ -40,8 +42,9 @@ struct Grip {
 struct Drag {
     clip: ClipId,
     side: Side,
-    from: f32,
+    from: Pos2,
     to: f32,
+    moved: bool,
     released: bool,
 }
 
@@ -66,7 +69,7 @@ impl FadeInput {
             Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, modifiers } if self.drag.is_none() && !modifiers.any() => {
                 self.cancelled = false;
                 let Some(grip) = self.grip_at(*pos) else { return false };
-                self.drag = Some(Drag { clip: grip.clip, side: grip.side, from: pos.x, to: pos.x, released: false });
+                self.drag = Some(Drag { clip: grip.clip, side: grip.side, from: *pos, to: pos.x, moved: false, released: false });
                 true
             }
             Event::PointerButton { pos, button: PointerButton::Primary, pressed: false, .. } => {
@@ -74,12 +77,15 @@ impl FadeInput {
                     return true;
                 }
                 let Some(drag) = self.drag.as_mut().filter(|drag| !drag.released) else { return false };
-                (drag.to, drag.released) = (pos.x, true);
+                drag.to = pos.x;
+                drag.moved |= (pos.x - drag.from.x).abs() >= CLICK;
+                drag.released = true;
                 true
             }
             Event::PointerMoved(pos) => {
                 if let Some(drag) = self.drag.as_mut().filter(|drag| !drag.released) {
                     drag.to = pos.x;
+                    drag.moved |= (pos.x - drag.from.x).abs() >= CLICK;
                 }
                 false
             }
@@ -105,7 +111,20 @@ impl egui::Plugin for FadeInput {
         if !input.focused {
             self.drag = self.drag.filter(|drag| drag.released);
         }
-        input.events.retain(|event| !self.take(event));
+        let mut events = Vec::with_capacity(input.events.len());
+        for event in std::mem::take(&mut input.events) {
+            if !self.take(&event) {
+                events.push(event);
+            } else if let (Event::PointerButton { pressed: false, .. }, Some(drag)) = (&event, self.drag)
+                && !drag.moved
+            {
+                // Nothing was dragged: the clip under the grip gets the click.
+                self.drag = None;
+                let button = |pressed| Event::PointerButton { pos: drag.from, button: PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+                events.extend([button(true), button(false)]);
+            }
+        }
+        input.events = events;
     }
 }
 
@@ -202,8 +221,8 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &egui::Ui, rect: Rect, seq: &Sequ
         let found = find(seq, drag.clip).filter(|(track, _)| !track.locked);
         wanted = found.map(|(track, it)| {
             let before = length(it, fade_of(track, it.id, drag.side), drag.side);
-            let travel = axis.tick_at(drag.to, 0.0) - axis.tick_at(drag.from, 0.0);
-            (drag, dragged(it, before, travel, drag.side, rate))
+            let travel = axis.tick_at(drag.to, 0.0) - axis.tick_at(drag.from.x, 0.0);
+            (drag, if drag.moved { dragged(it, before, travel, drag.side, rate) } else { before })
         });
         if drag.released || wanted.is_none() {
             input.lock().drag = None;
@@ -222,7 +241,7 @@ pub(super) fn show(app: &mut FilmcraftApp, ui: &egui::Ui, rect: Rect, seq: &Sequ
         }
         let painter = ui.painter().with_clip_rect(lane.intersect(ui.clip_rect()));
         // Below the clip's name where there is room, so the name stays readable.
-        let y = if row.rect.height() >= 34.0 { row.rect.min.y + 24.0 } else { row.rect.center().y };
+        let y = if row.rect.height() >= 34.0 { row.rect.min.y + 22.0 } else { row.rect.center().y };
         for it in &track.items {
             let (left, right) = (axis.x_of(it.start, row.lane_left), axis.x_of(it.end(), row.lane_left));
             if right < lane.min.x || left > lane.max.x || right - left < MIN_WIDTH {

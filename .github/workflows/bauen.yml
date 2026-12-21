@@ -22,35 +22,34 @@ jobs:
           CARGO_PROFILE_TEST_DEBUG: 0
         run: cargo test --locked -p filmcraft-ui-egui --test it -- timeline_
   mac:
+    name: mac-${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: aarch64, name: Apple-Chip }
+          - { arch: x86_64, name: Intel }
     runs-on: macos-15
-    timeout-minutes: 180
+    timeout-minutes: 300
+    env:
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
     steps:
       - uses: actions/checkout@v4
-      - run: rustup update stable --no-self-update && rustup default stable && rustup target add aarch64-apple-darwin x86_64-apple-darwin
-      - name: App bauen (Apple-Chip und Intel)
-        run: bash packaging/macos/package.sh --arch universal
+      - run: rustup update stable --no-self-update && rustup default stable && rustup target add ${{ matrix.arch }}-apple-darwin
+      - name: App bauen
+        run: bash packaging/macos/package.sh --arch ${{ matrix.arch }}
       - name: DMG
         run: |
           mkdir -p r
           ditto target/macos-package/FilmCraft.app "r/FilmCraft Blenden.app"
           codesign --verify --strict --deep "r/FilmCraft Blenden.app"
-          ditto -c -k --keepParent "r/FilmCraft Blenden.app" FilmCraft-Blenden-Mac.zip
           ln -s /Applications r/Programme
           cp Anleitung.txt r/
-          hdiutil create -volname "FilmCraft Blenden" -srcfolder r -ov -format UDZO FilmCraft-Blenden.dmg
-      - uses: actions/upload-artifact@v4
-        with:
-          name: mac
-          path: |
-            FilmCraft-Blenden.dmg
-            FilmCraft-Blenden-Mac.zip
-  release:
-    needs: [test, mac]
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with: { name: mac }
-      - env:
+          hdiutil create -volname "FilmCraft Blenden" -srcfolder r -ov -format UDZO "FilmCraft-Blenden-${{ matrix.name }}.dmg"
+      - name: Release
+        env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: gh release create "v0.21.1-blenden.${GITHUB_RUN_NUMBER}" --target "$GITHUB_SHA" --title "FilmCraft Blenden ${GITHUB_RUN_NUMBER}" --notes "Mac, Apple-Chip und Intel, ab macOS 11." FilmCraft-Blenden.dmg FilmCraft-Blenden-Mac.zip
+        run: |
+          T="v0.21.1-blenden.${GITHUB_RUN_NUMBER}"
+          gh release create "$T" --target "$GITHUB_SHA" --title "FilmCraft Blenden ${GITHUB_RUN_NUMBER}" --notes "Fuer Macs mit Apple-Chip (M1 und neuer) die Datei Apple-Chip, fuer aeltere Macs die Datei Intel. Ab macOS 11." || true
+          gh release upload "$T" "FilmCraft-Blenden-${{ matrix.name }}.dmg" --clobber

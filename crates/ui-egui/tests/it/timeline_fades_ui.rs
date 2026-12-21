@@ -1,7 +1,7 @@
 //! Fade grips in the upper corners of the clips.
 
 use super::timeline_transition_move_ui::{Driver, zoomed};
-use crate::support::demo_session;
+use crate::support::{Drive, demo_session};
 use egui::{Event, Key, Modifiers, Pos2, pos2};
 use filmcraft_ui_egui::panels::timeline::fades::grips;
 use serde_json::json;
@@ -101,7 +101,25 @@ fn a_press_on_a_grip_moves_nothing_and_the_edge_still_trims() {
     let q = d.sequence();
     assert!(q.video_tracks[0].transitions.is_empty());
     assert_eq!(q.video_tracks[0].items[0].start, clip.start);
+    assert!(d.app().session.state.selection.contains(&clip.id), "a click there still picks the clip");
     let r = d.rect(&format!("timeline.clip.{}", clip.id.0));
     drag(&mut d, pos2(r.right() - 2.0, r.top() + 8.0), -60.0);
     assert!(d.sequence().video_tracks[0].items[0].duration < clip.duration, "the edge trims as before");
+}
+
+/// Pictures for the eye, written only with FILMCRAFT_UI_SNAPSHOT_DIR set.
+#[test]
+fn snapshot_of_a_fade_being_dragged() {
+    let mut d = open();
+    let clip = d.sequence().video_tracks[0].items[0].id.0;
+    let at = grip(&mut d, clip, true);
+    drag(&mut d, at, 50.0);
+    let sound = d.sequence().audio_tracks[0].items[0].id.0;
+    let at = grip(&mut d, sound, true);
+    drag(&mut d, at, 70.0);
+    let at = grip(&mut d, clip, false);
+    d.pointer(at, Some(true));
+    d.pointer(pos2(at.x - 80.0, at.y), None);
+    crate::support::save_snapshot(&mut d, 2, "fades.png");
+    d.pointer(pos2(at.x - 80.0, at.y), Some(false));
 }
