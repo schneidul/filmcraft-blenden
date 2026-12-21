@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libasound2-dev libxkbcommon-dev libwayland-dev
       - run: rustup update stable --no-self-update && rustup default stable
       - name: Tests der Blenden und der Timeline
@@ -25,7 +25,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: rustup update stable --no-self-update && rustup default stable && rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - name: App bauen (Apple-Chip und Intel)
         run: bash packaging/macos/package.sh --arch universal
@@ -38,7 +38,7 @@ jobs:
           ln -s /Applications r/Programme
           cp Anleitung.txt r/
           hdiutil create -volname "FilmCraft Blenden" -srcfolder r -ov -format UDZO FilmCraft-Blenden.dmg
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: mac
           path: |
@@ -48,7 +48,7 @@ jobs:
     needs: [test, mac]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: { name: mac }
       - env:
           GH_TOKEN: ${{ github.token }}
