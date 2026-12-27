@@ -71,6 +71,8 @@ pub struct TlState {
     pub(crate) sequence_probe: Option<drops::SequenceProbe>,
     /// The OS files of the current drag whose older probe was dropped, so each is probed anew.
     pub(crate) drag_probed: std::collections::BTreeSet<String>,
+    /// A track switch was clicked with the pointer: the next pass takes its keyboard focus away (`edits`).
+    pub(crate) release_switch: bool,
 }
 
 impl TlState {

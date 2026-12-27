@@ -30,6 +30,25 @@ pub(crate) fn apply(app: &mut FilmcraftApp, ctx: &egui::Context, edits: Vec<Time
     for edit in &edits {
         apply_one(app, ctx, edit);
     }
+    release_clicked_switch(app, ctx, &edits);
+}
+
+/// A pointer click on a track header switch (lock, output, mute, solo, targeting) leaves the transport keys with the
+/// Timeline, as the trim monitor's buttons do: the clicked switch does not keep keyboard focus, or Space and Enter would
+/// press it again instead of playing and rendering. A switch pressed by a key or an assistive tool keeps its focus. The
+/// switch reports its click a pass after the pointer's release, so the pass's own key and AccessKit events tell the two
+/// apart; the press gives the switch its focus at the end of that pass, so the release waits for the next one.
+fn release_clicked_switch(app: &mut FilmcraftApp, ctx: &egui::Context, edits: &[TimelineEdit]) {
+    if std::mem::take(&mut app.tl.release_switch) && ctx.memory(|memory| memory.focused().is_some()) {
+        // The runtime's release, not egui's surrender alone: the runtime would give its stop the focus back.
+        craft::ui::runtime::focus::release_keyboard(ctx);
+    }
+    if !edits.iter().any(|edit| matches!(edit, TimelineEdit::Switch { .. })) {
+        return;
+    }
+    let by_keys =
+        ctx.input(|input| input.events.iter().any(|event| matches!(event, egui::Event::Key { pressed: true, .. } | egui::Event::AccessKitActionRequest(_))));
+    app.tl.release_switch = !by_keys;
 }
 
 fn apply_one(app: &mut FilmcraftApp, ctx: &egui::Context, edit: &TimelineEdit) {
