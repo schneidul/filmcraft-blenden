@@ -27,9 +27,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { arch: aarch64, name: Apple-Chip }
-          - { arch: x86_64, name: Intel }
-    runs-on: macos-15
+          # Die Apple-Chip-Version entsteht auf einem Intel-Mac von GitHub: Apple-Chip-Macs sind dort oft
+          # stundenlang belegt, und der Bau abgebrochen. Das Programm wird fuer die andere Architektur
+          # uebersetzt, wie die Intel-Version auf dem Apple-Chip-Mac.
+          - { arch: aarch64, name: Apple-Chip, runner: macos-15-intel }
+          - { arch: x86_64, name: Intel, runner: macos-15 }
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 300
     env:
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
