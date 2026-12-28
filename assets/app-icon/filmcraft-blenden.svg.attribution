@@ -1,0 +1,8 @@
+asset:        filmcraft-blenden.svg
+title:        FilmCraft Blenden app icon
+author:       Brandon Thomas (FilmCraft owner), for the FilmCraft project; recoloured for FilmCraft Blenden by schneidul
+source:       derived from filmcraft.svg (background #8a1538 instead of #8b5cf6, white dot at the upper left)
+license:      MIT OR Apache-2.0
+license-file: assets/app-icon/LICENSE.txt
+added:        2026-12-28 by Claude (agent) for schneidul
+notes:        Not made or endorsed by the FilmCraft team. Source of the three macOS renders of this edition.

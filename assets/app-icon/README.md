@@ -75,3 +75,9 @@ Input/output hashes and the palette recipe are recorded in
 [`nightly-provenance.json`](nightly-provenance.json). Stable source files are not recoloured:
 `packaging/macos/nightly.sh`, `packaging/linux/nightly.sh` and `packaging/windows/nightly.ps1`
 select these files, and nothing in the stable package does.
+
+## FilmCraft Blenden
+
+This edition uses `filmcraft-blenden.svg` (bordeaux `#8a1538`, white dot like the fade handle) so it can be told apart
+from FilmCraft. Only `filmcraft.icns`, `filmcraft-macos-512.png` and the 128 px hicolor PNG are rendered from it.
+`packaging/icons.sh` still renders the original artwork: do not run it for this edition.
