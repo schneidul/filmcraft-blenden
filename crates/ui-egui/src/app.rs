@@ -473,6 +473,7 @@ impl FilmcraftApp {
     /// Draw one real UI pass. Establish the UI clock offset once, run first-pass input handling
     /// and draw panels under a panic guard.
     fn ui_inner(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        crate::framework::release_clicked_button(ui.ctx());
         if self.ui_clock_offset.is_none() {
             let egui_time = ui.ctx().input(|input| input.time);
             if egui_time.is_finite() {

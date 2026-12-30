@@ -442,6 +442,52 @@ fn keyboard_taken(ctx: &Context) -> bool {
     }
 }
 
+/// Passes left in which a pointer click may still hand what it clicked the focus (`release_clicked_button`).
+const CLICKED_BUTTON: &str = "filmcraft.clicked_button";
+
+/// A pointer click on something that Space or Enter would press (a button, a toggle, a track switch, a clip, a
+/// transition, a sequence tab) leaves the keyboard with the app's shortcuts, as a click does in other editors: it does
+/// not keep keyboard focus, or Space and Enter would press it instead of playing and rendering. What is reached
+/// with Tab, or pressed by a key or an assistive tool, keeps its focus, and so do fields and lists that keep arrows or
+/// chords. The runtime hands the clicked stop its focus a pass or two after the release, so the release waits a few
+/// passes for it. Run once per pass.
+pub fn release_clicked_button(ctx: &Context) {
+    let id = Id::new(CLICKED_BUTTON);
+    let mut passes = ctx.data_mut(|data| data.remove_temp::<u8>(id)).unwrap_or(0);
+    if passes > 0 && ctx.memory(|memory| memory.focused().is_some()) {
+        if craft::ui::runtime::focus::focused_rec(ctx).is_some_and(|rec| pressed_by_space_or_enter(&rec.stop)) {
+            craft::ui::runtime::focus::release_keyboard(ctx);
+        }
+        passes = 0;
+    }
+    let (clicked, by_keys) = ctx.input(|input| {
+        let by_keys = input.events.iter().any(|event| matches!(event, egui::Event::Key { pressed: true, .. } | egui::Event::AccessKitActionRequest(_)));
+        (input.pointer.any_released(), by_keys)
+    });
+    if by_keys {
+        passes = 0;
+    } else if clicked {
+        passes = 3;
+    } else {
+        passes = passes.saturating_sub(1);
+    }
+    if passes > 0 {
+        ctx.data_mut(|data| data.insert_temp(id, passes));
+    }
+}
+
+/// A framework stop that Space or Enter presses, and that keeps no arrows, chords or text of its own. A stop that
+/// Delete removes (a marker) keeps its focus, so Delete still removes what was clicked.
+fn pressed_by_space_or_enter(stop: &craft::ui::runtime::focus::registration::Stop) -> bool {
+    let keys = &stop.keys;
+    !stop.automatic()
+        && !stop.text
+        && !stop.role.deletes
+        && keys.keep == KeepKeys::None
+        && keys.claims.is_empty()
+        && (keys.activate.space() || keys.activate.enter())
+}
+
 /// Whether a field other than `except` has the keyboard: `keyboard_taken`, where the app's checks that "a field is
 /// being edited" read egui's focus. The runtime keeps egui's focus on its own stops (a dock tab, the canvas a click
 /// reached) where the app had none before, and those are no field.
